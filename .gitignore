@@ -48,3 +48,9 @@ build/
 .postman/
 postman/
 .idea_backup
+.DS_Store
+# Python testing
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc

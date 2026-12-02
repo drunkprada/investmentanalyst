@@ -14,4 +14,4 @@ spring:
       show-sql: true
 
 market-data:
-  api-key: ${API_KEY}
+  api-key: ${API_KEY}p

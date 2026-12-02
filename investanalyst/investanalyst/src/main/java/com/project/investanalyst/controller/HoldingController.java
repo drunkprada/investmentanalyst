@@ -33,7 +33,17 @@ public class HoldingController {
             }
             return price;
         } catch (IllegalStateException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to retrieve market price", e);
+            System.err.println(e.getMessage());
+
+            if (e.getCause() instanceof
+                    org.springframework.web.client.RestClientResponseException http) {
+                System.err.println("Provider HTTP status: " + http.getStatusCode());
+            } else if (e.getCause() != null) {
+                System.err.println(e.getCause().getClass().getName());
+            }
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Unable to retrieve market price", e);
         }
     }
 

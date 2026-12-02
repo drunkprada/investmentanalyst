@@ -100,9 +100,9 @@ class RiskAnalysisServiceTest {
         assertEquals(0.0, returns.get(0), 1e-9);
     }
 
-    // ==========================================
+
     // ANNUALIZED VOLATILITY TESTS
-    // ==========================================
+
 
     @Test
     void calculatesAnnualizedVolatilityCorrectly() {

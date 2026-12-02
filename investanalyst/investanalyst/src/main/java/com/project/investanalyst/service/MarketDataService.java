@@ -33,6 +33,10 @@ public class MarketDataService {
                 .build();
 
         this.apiKey = apiKey;
+        System.out.println("API key matches environment: " +
+                java.util.Objects.equals(apiKey, System.getenv("API_KEY")));
+
+        System.out.println("API key length: " + apiKey.length());
     }
 
     public double getLatestPrice(String ticker) {

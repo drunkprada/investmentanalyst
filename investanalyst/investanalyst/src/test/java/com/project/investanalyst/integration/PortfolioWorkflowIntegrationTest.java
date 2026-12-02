@@ -71,13 +71,14 @@ class PortfolioWorkflowIntegrationTest {
             int price
     ) throws Exception {
 
+        when(marketData.getLatestPrice(ticker)).thenReturn((double) price);
+
         String request = """
                 {
                   "ticker": "%s",
-                  "quantity": %d,
-                  "price": %d
+                  "quantity": %d
                 }
-                """.formatted(ticker, quantity, price);
+                """.formatted(ticker, quantity);
 
         mvc.perform(post("/portfolio/{id}/buy", portfolioId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -104,25 +105,25 @@ class PortfolioWorkflowIntegrationTest {
                 .andExpect(jsonPath("$[0].quantity").value(2));
 
         // Insufficient cash must reject the purchase
+        when(marketData.getLatestPrice("MSFT")).thenReturn(100.0);
         mvc.perform(post("/portfolio/{id}/buy", id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "ticker": "MSFT",
-                                  "quantity": 100,
-                                  "price": 100
+                                  "quantity": 100
                                 }
                                 """))
                 .andExpect(status().isConflict());
 
         // Selling more shares than owned must fail
+        when(marketData.getLatestPrice("AAPL")).thenReturn(120.0);
         mvc.perform(post("/portfolio/{id}/sell", id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "ticker": "AAPL",
-                                  "quantity": 3,
-                                  "price": 120
+                                  "quantity": 3
                                 }
                                 """))
                 .andExpect(status().isConflict());
@@ -153,8 +154,7 @@ class PortfolioWorkflowIntegrationTest {
                         .content("""
                                 {
                                   "ticker": "AAPL",
-                                  "quantity": 1,
-                                  "price": 120
+                                  "quantity": 1
                                 }
                                 """))
                 .andExpect(status().isNoContent());
@@ -293,5 +293,88 @@ class PortfolioWorkflowIntegrationTest {
 
         verify(marketData).getHistoricalPrices("AAPL", 252);
         verify(marketData).getHistoricalPrices("MSFT", 252);
+    }
+
+    @Test
+    void rejectsTradesWhenMarketDataUnavailable() throws Exception {
+        long id = createPortfolio();
+        buy(id, "AAPL", 2, 100);
+
+        // A provider outage must not change an existing portfolio
+        when(marketData.getLatestPrice("AAPL"))
+                .thenThrow(new IllegalStateException("Provider unavailable"));
+
+        for (String action : List.of("buy", "sell")) {
+            mvc.perform(post("/portfolio/{id}/" + action, id)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"ticker": "AAPL", "quantity": 1}
+                                    """))
+                    .andExpect(status().isBadGateway());
+
+            mvc.perform(get("/portfolio/{id}", id))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.availableCash").value(800.00));
+
+            assertEquals(1, holdings.findByPortfolioId(id).size());
+            assertEquals(0, holdings.findByPortfolioId(id).get(0)
+                    .getQuantity().compareTo(new BigDecimal("2")));
+            assertEquals(1, trades.findByPortfolioIdOrderByExecutionTimeDesc(id).size());
+        }
+    }
+
+    @Test
+    void usesProviderPriceInsteadOfUserPrice() throws Exception {
+        long id = createPortfolio();
+        when(marketData.getLatestPrice("AAPL")).thenReturn(100.0);
+
+        // A client-supplied price must not determine the execution price
+        mvc.perform(post("/portfolio/{id}/buy", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"ticker": "AAPL", "quantity": 2, "price": 1}
+                                """))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/portfolio/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableCash").value(800.00));
+
+        mvc.perform(get("/portfolio/{id}/trades", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].executionPrice").value(100.0));
+
+        verify(marketData).getLatestPrice("AAPL");
+    }
+
+    @Test
+    void roundsProviderPriceToCurrencyPrecision() throws Exception {
+        long id = createPortfolio();
+        when(marketData.getLatestPrice("AAPL")).thenReturn(100.125);
+
+        mvc.perform(post("/portfolio/{id}/buy", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"ticker": "aapl", "quantity": 2}
+                                """))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/portfolio/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableCash").value(799.74));
+
+        mvc.perform(get("/portfolio/{id}/holdings", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].ticker").value("AAPL"))
+                .andExpect(jsonPath("$[0].quantity").value(2))
+                .andExpect(jsonPath("$[0].averageCost").value(100.13));
+
+        mvc.perform(get("/portfolio/{id}/trades", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].executionPrice").value(100.13));
+
+        verify(marketData).getLatestPrice("AAPL");
     }
 }

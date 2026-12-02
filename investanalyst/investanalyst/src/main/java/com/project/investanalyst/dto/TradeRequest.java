@@ -8,9 +8,10 @@ import jakarta.validation.constraints.Pattern;
 import java.math.BigDecimal;
 
 public record TradeRequest(
-        @NotBlank @Pattern(regexp = "[A-Za-z][A-Za-z0-9.\\-]{0,9}") String ticker,
-        @NotNull @DecimalMin(value = "0.0", inclusive = false)
-        @Digits(integer = 16, fraction = 8) BigDecimal quantity,
-        @NotNull @DecimalMin(value = "0.0", inclusive = false)
-        @Digits(integer = 17, fraction = 2) BigDecimal price
+        @NotBlank
+        @Pattern(regexp = "[A-Za-z]{1,5}") String ticker,
+
+        @NotNull
+        @DecimalMin(value = "0.0", inclusive = false)
+        @Digits(integer = 16, fraction = 8) BigDecimal quantity
 ) {}

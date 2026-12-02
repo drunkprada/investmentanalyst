@@ -4,17 +4,37 @@ import com.project.investanalyst.dto.HoldingResponse;
 import com.project.investanalyst.dto.TradeRequest;
 import com.project.investanalyst.dto.TradeResponse;
 import com.project.investanalyst.service.HoldingService;
+import com.project.investanalyst.service.MarketDataService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
+import java.util.Locale;
 
 @RestController
 public class HoldingController {
     private final HoldingService holdingService;
+    private final MarketDataService marketDataService;
 
-    public HoldingController(HoldingService holdingService) {
+    public HoldingController(HoldingService holdingService, MarketDataService marketDataService) {
         this.holdingService = holdingService;
+        this.marketDataService = marketDataService;
+    }
+
+    private BigDecimal getExecutionPrice(String ticker) {
+        try {
+            double latestPrice = marketDataService.getLatestPrice(ticker.toUpperCase(Locale.ROOT));
+            BigDecimal price = BigDecimal.valueOf(latestPrice).setScale(2, RoundingMode.HALF_UP);
+            if (price.signum() <= 0) {
+                throw new IllegalStateException("Invalid execution price");
+            }
+            return price;
+        } catch (IllegalStateException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to retrieve market price", e);
+        }
     }
 
     @GetMapping("/portfolio/{id}/holdings")
@@ -33,13 +53,15 @@ public class HoldingController {
     @PostMapping("/portfolio/{id}/buy")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void buyStock(@PathVariable Long id, @Valid @RequestBody TradeRequest request) {
-        holdingService.buyStock(id, request.ticker(), request.quantity(), request.price());
+        BigDecimal price = getExecutionPrice(request.ticker());
+        holdingService.buyStock(id, request.ticker(), request.quantity(), price);
     }
 
     @PostMapping("/portfolio/{id}/sell")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void sellStock(@PathVariable Long id, @Valid @RequestBody TradeRequest request) {
-        holdingService.sellStock(id, request.ticker(), request.quantity(), request.price());
+        BigDecimal price = getExecutionPrice(request.ticker());
+        holdingService.sellStock(id, request.ticker(), request.quantity(), price);
     }
 
     @GetMapping("/portfolio/{id}/trades")

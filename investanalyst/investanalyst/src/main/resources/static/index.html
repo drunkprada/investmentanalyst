@@ -74,16 +74,14 @@
         </section>
         <section class="panel" id="tradePanel">
           <h2>Simulated trade</h2>
-          <p class="muted small">Uses your entered demo execution price, not a live quote.</p>
+          <p class="muted small">Trades use the latest available Twelve Data price, which may be delayed.</p>
           <form id="tradeForm">
             <label for="tradeType">Action</label>
             <select id="tradeType"><option value="buy">Buy</option><option value="sell">Sell</option></select>
             <label for="ticker">Ticker</label>
-            <input id="ticker" placeholder="AAPL" maxlength="10" required>
-            <div class="two">
-              <div><label for="quantity">Quantity</label><input id="quantity" type="number" min="0.00000001" step="any" required></div>
-              <div><label for="price">Price (USD)</label><input id="price" type="number" min="0.01" step="0.01" required></div>
-            </div>
+            <input id="ticker" placeholder="AAPL" maxlength="5" pattern="[A-Za-z]{1,5}" required>
+            <label for="quantity">Quantity</label>
+            <input id="quantity" type="number" min="0.00000001" step="any" required>
             <div class="actions"><button type="submit" id="tradeSubmit">Submit demo trade</button></div>
           </form>
         </section>
@@ -262,8 +260,7 @@
         const type = el("tradeType").value;
         await submitJson("/portfolio/" + encodeURIComponent(selectedId) + "/" + type, {
           ticker:el("ticker").value.trim().toUpperCase(),
-          quantity:el("quantity").value,
-          price:el("price").value
+          quantity:el("quantity").value
         });
         await loadSelected(selectedId);
         notice("Simulated " + type + " completed.");

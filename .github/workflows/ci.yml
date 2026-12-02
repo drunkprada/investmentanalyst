@@ -57,6 +57,32 @@ jobs:
       - name: Run tests and generate coverage
         run: ./mvnw --batch-mode clean verify
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install -r system-tests/requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Run browser system tests
+        run: |
+          mkdir -p target/playwright-artifacts
+          python -m pytest system-tests -v --junitxml=target/playwright-results.xml --output=target/playwright-artifacts --screenshot=only-on-failure --tracing=retain-on-failure
+
+      - name: Upload browser test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-results
+          path: |
+            investanalyst/investanalyst/target/playwright-results.xml
+            investanalyst/investanalyst/target/playwright-artifacts/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload test and coverage reports
         if: always()
         uses: actions/upload-artifact@v4

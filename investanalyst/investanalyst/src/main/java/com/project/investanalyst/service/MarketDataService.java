@@ -1,6 +1,7 @@
 
 package com.project.investanalyst.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -24,19 +25,18 @@ public class MarketDataService {
     private final RestClient client;
     private final String apiKey;
 
+    public MarketDataService(RestClient.Builder builder, String apiKey) {
+        this(builder, apiKey, "https://api.twelvedata.com");
+    }
+
+    @Autowired
     public MarketDataService(
             RestClient.Builder builder,
-            @Value("${market-data.api-key}") String apiKey) {
+            @Value("${market-data.api-key}") String apiKey,
+            @Value("${market-data.base-url:https://api.twelvedata.com}") String baseUrl) {
 
-        this.client = builder
-                .baseUrl("https://api.twelvedata.com")
-                .build();
-
+        this.client = builder.baseUrl(baseUrl).build();
         this.apiKey = apiKey;
-        System.out.println("API key matches environment: " +
-                java.util.Objects.equals(apiKey, System.getenv("API_KEY")));
-
-        System.out.println("API key length: " + apiKey.length());
     }
 
     public double getLatestPrice(String ticker) {

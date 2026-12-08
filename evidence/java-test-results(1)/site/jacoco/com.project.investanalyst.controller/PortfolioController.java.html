@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortfolioController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.project.investanalyst.controller</a> &gt; <span class="el_source">PortfolioController.java</span></div><h1>PortfolioController.java</h1><pre class="source lang-java linenums">package com.project.investanalyst.controller;
+
+import com.project.investanalyst.dto.CreatePortfolioRequest;
+import com.project.investanalyst.dto.PortfolioResponse;
+import com.project.investanalyst.entity.Portfolio;
+import com.project.investanalyst.service.PortfolioService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+public class PortfolioController {
+    private final PortfolioService portfolioService;
+
+<span class="fc" id="L16">    public PortfolioController(PortfolioService portfolioService) {</span>
+<span class="fc" id="L17">        this.portfolioService = portfolioService;</span>
+<span class="fc" id="L18">    }</span>
+
+    @GetMapping(&quot;/portfolio/{id}&quot;)
+    public PortfolioResponse getPortfolio(@PathVariable Long id) {
+<span class="fc" id="L22">        return toResponse(portfolioService.getPortfolio(id));</span>
+    }
+
+    @PostMapping(&quot;/portfolio&quot;)
+    @ResponseStatus(HttpStatus.CREATED)
+    public PortfolioResponse createPortfolio(@Valid @RequestBody CreatePortfolioRequest request) {
+<span class="fc" id="L28">        return toResponse(portfolioService.createPortfolio(request.name(), request.initialCash()));</span>
+    }
+
+    @GetMapping(&quot;/portfolio&quot;)
+    public List&lt;PortfolioResponse&gt; getAllPortfolios() {
+<span class="nc" id="L33">        return portfolioService.getAllPortfolios().stream().map(this::toResponse).toList();</span>
+    }
+
+    private PortfolioResponse toResponse(Portfolio portfolio) {
+<span class="fc" id="L37">        return new PortfolioResponse(portfolio.getId(), portfolio.getName(),</span>
+<span class="fc" id="L38">                portfolio.getInitialCash(), portfolio.getAvailableCash(), portfolio.getCurrency());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

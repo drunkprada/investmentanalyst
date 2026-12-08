@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Holding.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.project.investanalyst.entity</a> &gt; <span class="el_source">Holding.java</span></div><h1>Holding.java</h1><pre class="source lang-java linenums">
+package com.project.investanalyst.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Locale;
+
+@Entity
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Table(
+        uniqueConstraints = @UniqueConstraint(
+                columnNames = {&quot;portfolio_id&quot;, &quot;ticker&quot;}
+        )
+)
+public class Holding {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotNull
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;portfolio_id&quot;, nullable = false)
+    private Portfolio portfolio;
+
+    @NotBlank
+    @Column(nullable = false)
+    private String ticker;
+
+    @NotNull
+    @Positive
+    @Column(nullable = false, precision = 24, scale = 8)
+    private BigDecimal averageCost;
+
+    @NotNull
+    @Positive
+    @Column(nullable = false, precision = 24, scale = 8)
+    private BigDecimal quantity;
+
+    public Holding(
+            String ticker,
+            BigDecimal averageCost,
+            BigDecimal quantity,
+<span class="fc" id="L54">            Portfolio portfolio) {</span>
+
+<span class="pc bpc" id="L56" title="2 of 4 branches missed.">        if (ticker == null || ticker.isBlank()) {</span>
+<span class="nc" id="L57">            throw new IllegalArgumentException(&quot;Ticker cannot be blank&quot;);</span>
+        }
+
+<span class="pc bpc" id="L60" title="2 of 4 branches missed.">        if (averageCost == null || averageCost.signum() &lt;= 0) {</span>
+<span class="nc" id="L61">            throw new IllegalArgumentException(&quot;Average cost must be positive&quot;);</span>
+        }
+
+<span class="pc bpc" id="L64" title="2 of 4 branches missed.">        if (quantity == null || quantity.signum() &lt;= 0) {</span>
+<span class="nc" id="L65">            throw new IllegalArgumentException(&quot;Quantity must be positive&quot;);</span>
+        }
+
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">        if (portfolio == null) {</span>
+<span class="nc" id="L69">            throw new IllegalArgumentException(&quot;Portfolio cannot be null&quot;);</span>
+        }
+
+<span class="fc" id="L72">        this.ticker = ticker.trim().toUpperCase(Locale.ROOT);</span>
+<span class="fc" id="L73">        this.averageCost = averageCost;</span>
+<span class="fc" id="L74">        this.quantity = quantity;</span>
+<span class="fc" id="L75">        this.portfolio = portfolio;</span>
+<span class="fc" id="L76">    }</span>
+
+    public void existingBuy(
+            BigDecimal purchasePrice,
+            BigDecimal newQuantity) {
+
+<span class="nc bnc" id="L82" title="All 6 branches missed.">        if (purchasePrice == null || purchasePrice.signum() &lt;= 0 ||</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">                newQuantity == null || newQuantity.signum() &lt;= 0) {</span>
+<span class="nc" id="L84">            throw new IllegalArgumentException(</span>
+                    &quot;Purchase price and quantity must be positive&quot;
+            );
+        }
+
+<span class="nc" id="L89">        BigDecimal totalQuantity = quantity.add(newQuantity);</span>
+
+<span class="nc" id="L91">        BigDecimal totalCost = averageCost.multiply(quantity)</span>
+<span class="nc" id="L92">                .add(purchasePrice.multiply(newQuantity));</span>
+
+<span class="nc" id="L94">        this.averageCost = totalCost.divide(</span>
+                totalQuantity, 8, RoundingMode.HALF_UP
+        );
+
+<span class="nc" id="L98">        this.quantity = totalQuantity;</span>
+<span class="nc" id="L99">    }</span>
+
+    public void reduceQuantity(BigDecimal soldQuantity) {
+
+<span class="pc bpc" id="L103" title="2 of 4 branches missed.">        if (soldQuantity == null || soldQuantity.signum() &lt;= 0) {</span>
+<span class="nc" id="L104">            throw new IllegalArgumentException(</span>
+                    &quot;Sold quantity must be positive&quot;
+            );
+        }
+
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (soldQuantity.compareTo(quantity) &gt; 0) {</span>
+<span class="nc" id="L110">            throw new IllegalArgumentException(</span>
+                    &quot;Cannot sell more shares than owned&quot;
+            );
+        }
+
+<span class="fc" id="L115">        this.quantity = quantity.subtract(soldQuantity);</span>
+<span class="fc" id="L116">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
